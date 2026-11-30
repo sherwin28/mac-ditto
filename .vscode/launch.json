@@ -1,0 +1,44 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:mac-ditto}",
+            "name": "Debug MacDitto",
+            "target": "MacDitto",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug MacDitto"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:mac-ditto}",
+            "name": "Release MacDitto",
+            "target": "MacDitto",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release MacDitto"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:mac-ditto}",
+            "name": "Debug macditto-ctl",
+            "target": "macditto-ctl",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug macditto-ctl"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:mac-ditto}",
+            "name": "Release macditto-ctl",
+            "target": "macditto-ctl",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release macditto-ctl"
+        }
+    ]
+}

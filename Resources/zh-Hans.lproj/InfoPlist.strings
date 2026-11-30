@@ -1,0 +1,4 @@
+/* The localised application name shown in the menu bar and Finder. */
+"CFBundleDisplayName" = "MacDitto";
+"CFBundleName" = "MacDitto";
+"NSHumanReadableCopyright" = "参照 Windows 版 Ditto（sabrogden/Ditto，GPL-3.0）设计。";
