@@ -152,6 +152,8 @@ enum EnglishStrings {
         // General section
         "general.showIconInMenuBar": "Show icon in menu bar",
         "general.runOnStartUp": "Start at login",
+        "general.runOnStartUp.needsApproval": "macOS still needs your approval to start MacDitto at login.",
+        "general.runOnStartUp.openSettings": "Open Login Items…",
         "general.language": "Language",
         "general.language.footer": "The language used in menus, windows and dialogs.",
         "section.history": "History",
@@ -398,6 +400,35 @@ enum EnglishStrings {
         """,
         "alert.running.hint": "Press {0} anywhere to open your clipboard history.",
         "alert.running.ok": "OK",
+        "alert.loginItem.title": "MacDitto could not change the login item",
+        "alert.loginItem.notPermitted": """
+        macOS would not let MacDitto add itself to the login items. This \
+        usually means the app is not in the Applications folder, or that its \
+        signature was rejected.
+
+        Move MacDitto to /Applications and try again.
+        """,
+        "alert.loginItem.deniedByUser": """
+        The login item was turned off in System Settings. Open Login Items \
+        and switch MacDitto on to start it automatically.
+        """,
+        "alert.loginItem.invalidSignature": """
+        macOS only accepts signed apps as login items, and the signature of \
+        MacDitto was rejected. Reinstall the app and try again.
+        """,
+        "alert.loginItem.notFound": """
+        There was no login item to change. Turn the option off and on again.
+        """,
+        "alert.loginItem.notAccepted": """
+        macOS accepted the request but did not add MacDitto to the login \
+        items. Make sure the app is in the Applications folder, then try \
+        again.
+        """,
+        "alert.loginItem.unknown": """
+        macOS refused to change the login item.
+        """,
+        "alert.loginItem.openSettings": "Open System Settings",
+        "alert.loginItem.later": "Later",
 
         // System shortcut conflicts
         "conflict.screenshot": "Screenshot (Shift-⌘-5)",

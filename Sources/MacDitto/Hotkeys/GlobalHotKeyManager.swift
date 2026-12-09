@@ -1,6 +1,7 @@
 import Foundation
 import AppKit
 import ApplicationServices
+import Carbon.HIToolbox
 import CoreGraphics
 
 /// A global hotkey definition parsed from a textual shortcut such as
@@ -159,6 +160,20 @@ public struct HotKey: Equatable {
     /// The name used when persisting a key code.
     static func storedName(for code: UInt16) -> String {
         reverseMap[code] ?? "key\(code)"
+    }
+
+    /// The equivalent modifier mask for the Carbon hot key API.
+    ///
+    /// Carbon uses its own bit values for the modifiers and knows nothing
+    /// about the lock keys, so only the four modifiers that can be part of
+    /// a shortcut are translated.
+    static func carbonModifiers(for modifiers: NSEvent.ModifierFlags) -> UInt32 {
+        var mask: UInt32 = 0
+        if modifiers.contains(.command) { mask |= UInt32(cmdKey) }
+        if modifiers.contains(.shift) { mask |= UInt32(shiftKey) }
+        if modifiers.contains(.option) { mask |= UInt32(optionKey) }
+        if modifiers.contains(.control) { mask |= UInt32(controlKey) }
+        return mask
     }
 
     /// A reverse lookup from key code to a canonical name.

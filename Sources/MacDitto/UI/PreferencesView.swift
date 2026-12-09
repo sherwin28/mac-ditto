@@ -46,12 +46,23 @@ struct PreferencesView: View {
 struct GeneralSettings: View {
     @ObservedObject var options: Options
     @ObservedObject var store: ClipStore
+    @ObservedObject private var loginItems = LoginItemManager.shared
 
     var body: some View {
         Form {
             Section {
                 Toggle(L("general.showIconInMenuBar"), isOn: $options.showIconInMenuBar)
-                Toggle(L("general.runOnStartUp"), isOn: $options.runOnStartUp)
+                Toggle(L("general.runOnStartUp"), isOn: loginItemBinding)
+            } footer: {
+                if loginItems.needsApproval {
+                    HStack {
+                        Text(L("general.runOnStartUp.needsApproval"))
+                        Spacer()
+                        Button(L("general.runOnStartUp.openSettings")) {
+                            loginItems.openSystemSettings()
+                        }
+                    }
+                }
             }
 
             Section {
@@ -121,6 +132,28 @@ struct GeneralSettings: View {
         Binding(
             get: { Localization.current },
             set: { Localization.setLanguage($0) }
+        )
+    }
+
+    /// Binds the "Start at login" toggle to the real login item.
+    ///
+    /// The toggle shows what macOS has actually recorded, not what the
+    /// preference says, so the user is never told that the app starts at
+    /// login when it does not.
+    private var loginItemBinding: Binding<Bool> {
+        Binding(
+            get: { loginItems.isEnabled },
+            set: { newValue in
+                if loginItems.setEnabled(newValue) {
+                    options.runOnStartUp = newValue
+                } else {
+                    // The change was refused. The toggle reads the state
+                    // macOS reports, so it snaps back on its own; the alert
+                    // explains why, instead of the setting silently doing
+                    // nothing.
+                    loginItems.presentFailure()
+                }
+            }
         )
     }
 }

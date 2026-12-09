@@ -15,6 +15,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let store = ClipStore(options: Options.shared)
     let pasteEngine = PasteEngine()
     let hotKeys = GlobalHotKeyManager()
+    let carbonHotKeys = CarbonHotKeyManager()
+    let shortcutTrigger = ShortcutTrigger()
     let monitor = ClipboardMonitor()
     let exclusionRules = ExclusionRules()
     let copyBuffers = CopyBuffer()
@@ -22,8 +24,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
     private var popupWindow: PopupWindowController?
     private var mainWindowController: MainWindowController?
+    private var preferencesWindowController: PreferencesWindowController?
     private var commandChannel: CommandChannel?
-    private var didShowStartupMessage = false
 
     /// Polls for the Accessibility permission while it is still missing.
     private var permissionWatchdog: Task<Void, Never>?
@@ -123,9 +125,56 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         requestAccessibilityOnFirstRun()
         verifyHotKeyPermission()
 
-        if options.showStartupMessage {
-            showStartupMessage()
+        // Keep the "Start at login" option in step with what macOS has
+        // actually recorded.
+        reconcileLoginItem()
+
+        // The app must come up quietly. Every window belongs to the app and is
+        // only opened when the user asks for it, so an app that macOS
+        // started at login puts nothing on the screen.
+    }
+
+    /// Repairs the "Start at login" registration when it has gone missing.
+    ///
+    /// macOS drops the login item whenever the app bundle is replaced — a
+    /// rebuild, a reinstall, a move — so the preference alone is not enough
+    /// to make the app start at login. When the user asked for the app to
+    /// start at login and macOS does not have the record, it is put back.
+    private func reconcileLoginItem() {
+        let manager = LoginItemManager.shared
+        manager.refresh()
+
+        // A build of the app that lives outside the Applications folder must
+        // not take the login item over: the record would then point at a
+        // folder that is emptied by the next build, and the app the user
+        // actually installed would no longer start at login.
+        guard AppDelegate.isInstalledApplication else {
+            NSLog("[MacDitto] not running from the Applications folder, leaving the login item alone")
+            return
         }
+
+        if options.runOnStartUp && !manager.isRegistered {
+            NSLog("[MacDitto] the login item is missing, registering it again")
+            if manager.setEnabled(true) {
+                NSLog("[MacDitto] the login item is registered")
+            } else {
+                NSLog("[MacDitto] the login item could not be registered: %@",
+                      manager.lastError?.message ?? "unknown reason")
+            }
+        } else {
+            // The system is the source of truth: the user may have changed
+            // the setting in System Settings without telling the app.
+            options.runOnStartUp = manager.isRegistered
+        }
+    }
+
+    /// Whether the app runs from a place the user keeps it.
+    ///
+    /// Only such a build may register itself as a login item.
+    static var isInstalledApplication: Bool {
+        let bundle = Bundle.main.bundleURL.path
+        return bundle.hasPrefix("/Applications/")
+            || bundle.hasPrefix(NSHomeDirectory() + "/Applications/")
     }
 
     /// Checks whether the global shortcuts actually work, and helps the user
@@ -315,10 +364,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // create one without the Accessibility permission.
             summary += " tap=\(hotKeys.isRunning ? "running" : "stopped")"
             summary += " shortcuts=\(hotKeys.shortcutsWork ? "working" : "not-working")"
+            summary += " loginItem=\(LoginItemManager.shared.status.displayName)"
             if let error = store.lastError {
                 summary += " saveError=\(error)"
             }
             NSLog("[MacDitto] status: \(summary)")
+            try? summary.write(toFile: CommandChannel.statusPath, atomically: true, encoding: .utf8)
+        case "loginitem":
+            // "loginitem [on|off]" — report or change the login item, so the
+            // setting can be checked without opening the preferences.
+            let manager = LoginItemManager.shared
+            manager.refresh()
+
+            if parts.count > 1 {
+                let wanted = parts[1].lowercased()
+                if wanted == "on" || wanted == "off" {
+                    let enabled = wanted == "on"
+                    // The same rule as the automatic repair: only the app in
+                    // the Applications folder may become the login item.
+                    if enabled && !AppDelegate.isInstalledApplication {
+                        NSLog("[MacDitto] not running from the Applications folder, leaving the login item alone")
+                    } else if manager.setEnabled(enabled) {
+                        options.runOnStartUp = enabled
+                        NSLog("[MacDitto] login item turned \(wanted)")
+                    } else {
+                        NSLog("[MacDitto] login item could not be turned \(wanted): %@",
+                              manager.lastError?.message ?? "unknown reason")
+                    }
+                    manager.refresh()
+                }
+            }
+
+            let summary = "loginItem=\(manager.status.displayName) registered=\(manager.isRegistered) enabled=\(manager.isEnabled)"
+            NSLog("[MacDitto] \(summary)")
             try? summary.write(toFile: CommandChannel.statusPath, atomically: true, encoding: .utf8)
         case "paste":
             // Paste the newest clip (or a specific index) to verify the
@@ -515,44 +593,71 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Registers the shortcuts the user can configure.
     private func registerAppShortcuts() {
-        hotKeys.register(
+        registerShortcut(
             id: ShortcutID.openClipboard,
             hotKey: HotKey(description: options.openClipboardShortcut)
                 ?? HotKey(keyCode: 9, modifiers: [.command, .shift])
         ) {
-            Task { @MainActor in self.togglePopup() }
+            self.togglePopup()
         }
 
-        hotKeys.register(
+        registerShortcut(
             id: ShortcutID.showMainWindow,
             hotKey: HotKey(description: options.showMainWindowShortcut)
                 ?? HotKey(keyCode: 46, modifiers: [.command, .shift])
         ) {
-            Task { @MainActor in self.showMainWindow() }
+            self.showMainWindow()
         }
 
-        hotKeys.register(
+        registerShortcut(
             id: ShortcutID.toggleFavorite,
             hotKey: HotKey(description: options.toggleFavoriteShortcut)
                 ?? HotKey(keyCode: 3, modifiers: [.command, .shift])
         ) {
-            Task { @MainActor in self.popupWindow?.toggleFavoriteOnSelection() }
+            self.popupWindow?.toggleFavoriteOnSelection()
         }
+    }
+
+    /// Registers a shortcut with both the event tap and the Carbon hot key.
+    ///
+    /// The event tap is what makes the shortcut work in ordinary
+    /// applications. The Carbon hot key covers the case the tap cannot
+    /// see: while a password field has the focus, macOS switches to secure
+    /// input mode and hides every key event from the event taps, so the
+    /// shortcut would simply never arrive. The window server still delivers
+    /// a Carbon hot key, so the shortcut keeps working there.
+    ///
+    /// Both mechanisms report the same press to `shortcutTrigger`, which
+    /// lets only one of them through.
+    private func registerShortcut(
+        id: String,
+        hotKey: HotKey,
+        action: @escaping @MainActor () -> Void
+    ) {
+        let trigger = shortcutTrigger
+        let fire: () -> Void = {
+            trigger.fire(id: id) {
+                Task { @MainActor in action() }
+            }
+        }
+
+        hotKeys.register(id: id, hotKey: hotKey, handler: fire)
+        carbonHotKeys.register(id: id, hotKey: hotKey, handler: fire)
     }
 
     private func registerCopyBufferShortcuts() {
         for index in 1...CopyBuffer.maxBuffers {
-            hotKeys.register(
+            registerShortcut(
                 id: "\(ShortcutID.copyBufferPaste)\(index)",
                 hotKey: HotKey(keyCode: UInt16(18 + index), modifiers: [.command, .option])
             ) {
-                Task { @MainActor in self.pasteCopyBuffer(index) }
+                self.pasteCopyBuffer(index)
             }
-            hotKeys.register(
+            registerShortcut(
                 id: "\(ShortcutID.copyBufferCopy)\(index)",
                 hotKey: HotKey(keyCode: UInt16(18 + index), modifiers: [.command, .option, .shift])
             ) {
-                Task { @MainActor in self.fillCopyBuffer(index) }
+                self.fillCopyBuffer(index)
             }
         }
     }
@@ -681,22 +786,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func showPreferences() {
-        showMainWindow()
+        if preferencesWindowController == nil {
+            preferencesWindowController = PreferencesWindowController(
+                options: options,
+                store: store,
+                exclusionRules: exclusionRules,
+                copyBuffers: copyBuffers
+            )
+        }
+        preferencesWindowController?.showWindow(self)
+    }
+
+    /// Builds the app's main menu.
+    ///
+    /// The app has no Dock icon, so the menu is never shown — but its key
+    /// equivalents are live: ⌘, opens the preferences and ⌘Q quits the app.
+    static func makeMainMenu() -> NSMenu {
+        let mainMenu = NSMenu()
+
+        let appMenuItem = NSMenuItem()
+        mainMenu.addItem(appMenuItem)
+
+        let appMenu = NSMenu()
+        appMenu.addItem(withTitle: L("status.preferences"),
+                        action: #selector(AppDelegate.showPreferences),
+                        keyEquivalent: ",").target = nil
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: L("status.quit"),
+                        action: #selector(AppDelegate.quit),
+                        keyEquivalent: "q").target = nil
+        appMenuItem.submenu = appMenu
+
+        return mainMenu
     }
 
     @objc func quit() {
         NSApp.terminate(nil)
-    }
-
-    private func showStartupMessage() {
-        let alert = NSAlert()
-        alert.messageText = L("alert.running.title")
-        alert.informativeText = L("alert.running.body")
-            + "\n\n"
-            + L("alert.running.hint", options.openClipboardShortcut.displayShortcut)
-        alert.addButton(withTitle: L("alert.running.ok"))
-        alert.runModal()
-        didShowStartupMessage = true
     }
 }
 

@@ -11,7 +11,6 @@ struct MainWindowView: View {
 
     @State private var searchText = ""
     @State private var selection: UUID?
-    @State private var showingPreferences = false
     @State private var showingFavoritesOnly = false
     @State private var renamingGroup: Group?
     @State private var newGroupName: String = ""
@@ -46,14 +45,6 @@ struct MainWindowView: View {
             }
         }
         .frame(minWidth: 760, minHeight: 480)
-        .sheet(isPresented: $showingPreferences) {
-            PreferencesView(
-                options: options,
-                store: store,
-                exclusionRules: ExclusionRules(),
-                copyBuffers: CopyBuffer()
-            )
-        }
         .alert(L("main.renameGroup"), isPresented: renameBinding) {
             TextField(L("main.name"), text: $newGroupName)
             Button(L("main.cancel"), role: .cancel) { }
@@ -187,7 +178,7 @@ struct MainWindowView: View {
                 .toggleStyle(.checkbox)
 
             Button {
-                showingPreferences = true
+                AppDelegate.shared?.showPreferences()
             } label: {
                 Image(systemName: "gearshape")
             }

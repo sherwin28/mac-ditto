@@ -8,6 +8,7 @@ import Foundation
 ///   macditto-ctl toggle     toggle the popup
 ///   macditto-ctl main       open the main history window
 ///   macditto-ctl status     print the current status
+///   macditto-ctl loginitem  print the login item state (add "on"/"off" to change it)
 ///   macditto-ctl quit       quit MacDitto
 
 // Everything after the program name is the command, so arguments such as
@@ -57,7 +58,7 @@ _ = command.withCString { ptr in
 }
 close(fd)
 
-if command == "status" {
+if command == "status" || command.hasPrefix("loginitem") {
     // Give the app a moment to write its status file.
     Thread.sleep(forTimeInterval: 0.4)
     let statusPath = FileManager.default.temporaryDirectory

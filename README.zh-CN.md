@@ -84,6 +84,15 @@ MacDitto 会保存你复制过的所有内容——文本、富文本、HTML、�
 
 macOS 保留的组合键——例如用于截图的 <kbd>⇧</kbd><kbd>⌘</kbd><kbd>5</kbd>、用于 Spotlight 的 <kbd>⌘</kbd><kbd>Space</kbd>、用于调度中心的 <kbd>⌃</kbd><kbd>↑</kbd> 等——会被检测并拒绝，同时会指出冲突的系统功能。
 
+### 开机时自动启动
+
+在**偏好设置 → 通用 → 开机时自动启动**中打开该开关。应用通过 `SMAppService.mainApp` 向 macOS 注册登录项，因此该条目会出现在「系统设置 › 通用 › 登录项」中，也可以从那里关闭。
+
+有两点值得注意：
+
+* 开关显示的是 macOS **实际**记录的态，而不是应用自己记住的状态。如果 macOS 拒绝了这次修改——应用没有有效签名、不在「应用程序」文件夹中，或者登录项被用户在系统设置里禁用了——应用会明确说明原因，而不是假装设置成功。
+* 只要应用包被替换，macOS 就会丢弃原有的登录项记录；因此重新构建或重新安装应用后，自动启动会悄无声息地失效。只要该选项仍然打开，MacDitto 会在下次启动时自动重新注册。
+
 ### 双键序列
 
 Ditto 可以通过依次按下两个键来打开弹出面板，例如先按 <kbd>d</kbd> 再按 <kbd>v</kbd>。该功能**默认关闭**，可在*偏好设置 → 键盘 → 双键序列*中启用。
@@ -154,6 +163,10 @@ macditto-ctl entergroup Work    # 浏览某个分组内部
 macditto-ctl moveclip 0 Work    # 将第 0 条剪贴项移入分组
 macditto-ctl paste 0            # 粘贴第 0 条剪贴项
 macditto-ctl pastetext 0        # 仅将第 0 条剪贴项放入剪贴板
+
+macditto-ctl loginitem          # 打印登录项状态
+macditto-ctl loginitem on       # 开机时自动启动 MacDitto
+macditto-ctl loginitem off      # 开机时不自动启动 MacDitto
 ```
 
 Ditto 自身的命令行支持 `/Open`、`/Close`、`/Exit`、`/Connect`、`/Disconnect`、`/PlainTextPaste`、`/Edit:<id>` 和 `/Paste:<id>`；MacDitto 的通道使用对应的小写名称。
@@ -195,6 +208,7 @@ Ditto 自身的命令行支持 `/Open`、`/Close`、`/Exit`、`/Connect`、`/Dis
 | 导入 / 导出到文本文件 | ✅ | |
 | 二维码导出 | ✅ | **本地**生成——剪贴板内容不会离开本机 |
 | Google 翻译 / 网页搜索导出 | ✅ | |
+| 开机时自动启动 | ✅ | 通过 `SMAppService` 注册为系统登录项，因此会出现在「系统设置 › 通用 › 登录项」中 |
 | 命令行控制 | ✅ | `macditto-ctl` |
 | 本地历史数据库 | ✅ | 保存在 Application Support 中的 JSON 文件（Ditto 使用 SQLite） |
 

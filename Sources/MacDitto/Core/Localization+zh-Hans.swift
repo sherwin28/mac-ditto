@@ -13,6 +13,8 @@ enum ChineseStrings {
         // 通用
         "general.showIconInMenuBar": "在菜单栏显示图标",
         "general.runOnStartUp": "开机时自动启动",
+        "general.runOnStartUp.needsApproval": "还需要你在系统设置中允许 MacDitto 开机时自动启动。",
+        "general.runOnStartUp.openSettings": "打开登录项…",
         "general.language": "语言",
         "general.language.footer": "菜单、窗口和对话框所使用的语言。",
         "section.history": "历史记录",
@@ -255,6 +257,29 @@ enum ChineseStrings {
         """,
         "alert.running.hint": "在任意位置按下 {0} 即可打开剪贴板历史。",
         "alert.running.ok": "好",
+        "alert.loginItem.title": "MacDitto 无法修改登录项",
+        "alert.loginItem.notPermitted": """
+        macOS 不允许 MacDitto 把自身加入登录项。通常是因为应用不在「应用程序」文件夹中，或者签名被拒绝了。
+
+        请把 MacDitto 移动到「应用程序」文件夹后重试。
+        """,
+        "alert.loginItem.deniedByUser": """
+        登录项已在系统设置中被关闭。请打开「登录项」并启用 MacDitto，它才会自动启动。
+        """,
+        "alert.loginItem.invalidSignature": """
+        macOS 只接受有有效签名的应用作为登录项，而 MacDitto 的签名被拒绝了。请重新安装应用后重试。
+        """,
+        "alert.loginItem.notFound": """
+        没有找到可以修改的登录项。请先把该选项关闭再重新打开。
+        """,
+        "alert.loginItem.notAccepted": """
+        macOS 接受了请求，但没有把 MacDitto 加入登录项。请确认应用位于「应用程序」文件夹中，然后重试。
+        """,
+        "alert.loginItem.unknown": """
+        macOS 拒绝修改登录项。
+        """,
+        "alert.loginItem.openSettings": "打开系统设置",
+        "alert.loginItem.later": "稍后",
 
         // 系统快捷键冲突
         "conflict.screenshot": "屏幕截图（Shift-⌘-5）",

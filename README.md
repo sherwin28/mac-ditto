@@ -115,6 +115,22 @@ screenshots, <kbd>⌘</kbd><kbd>Space</kbd> for Spotlight, <kbd>⌃</kbd><kbd>�
 for Mission Control and others — are detected and refused, with the
 conflicting system feature named.
 
+### Start at login
+
+**Preferences → General → Start at login**. The switch registers the app with
+macOS through `SMAppService.mainApp`, so the entry appears in *System Settings
+› General › Login Items* and can be turned off there as well.
+
+Two details are worth knowing:
+
+* The switch shows what macOS has **actually** recorded, not what the app
+  remembers. If macOS refuses the change — an unsigned bundle, an app outside
+  the *Applications* folder, or a login item the user has blocked in System
+  Settings — the app says so instead of pretending it worked.
+* macOS drops the login item whenever the app bundle is replaced, so a rebuild
+  or a reinstall would otherwise silently stop the app from starting at login.
+  MacDitto re-registers it on the next launch when the option is still on.
+
 ### Two-key sequences
 
 Ditto can open the popup with two keys pressed in sequence, for example
@@ -205,6 +221,10 @@ macditto-ctl entergroup Work    # browse inside a group
 macditto-ctl moveclip 0 Work    # move clip #0 into a group
 macditto-ctl paste 0            # paste clip #0
 macditto-ctl pastetext 0        # put clip #0 on the pasteboard only
+
+macditto-ctl loginitem          # report the login item state
+macditto-ctl loginitem on       # start MacDitto at login
+macditto-ctl loginitem off      # do not start MacDitto at login
 ```
 
 Ditto's own CLI supports `/Open`, `/Close`, `/Exit`, `/Connect`,
@@ -251,6 +271,7 @@ Ditto's where a macOS equivalent exists.
 | Import / export to text file | ✅ | |
 | QR code export | ✅ | Generated **locally** — the clipboard contents never leave the machine |
 | Google Translate / Web Search export | ✅ | |
+| Start at login | ✅ | Registered with macOS as a login item (`SMAppService`), so it shows up in *System Settings › General › Login Items* |
 | Command line control | ✅ | `macditto-ctl` |
 | Local history database | ✅ | JSON in Application Support (Ditto uses SQLite) |
 
